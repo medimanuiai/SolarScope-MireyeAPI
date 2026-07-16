@@ -1,0 +1,233 @@
+{
+  "success": true,
+  "pins": [
+    {
+      "id": "bulk_1",
+      "address": "1201 Broadway Street, Denver, CO 80203",
+      "coordinates": {
+        "lat": 39.7392,
+        "lng": -104.9903
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_2",
+      "address": "1500 Curtis Street, Denver, CO 80202",
+      "coordinates": {
+        "lat": 39.7406,
+        "lng": -104.9903
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_3",
+      "address": "1999 Wazee Street, Denver, CO 80202",
+      "coordinates": {
+        "lat": 39.7569,
+        "lng": -104.9853
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_4",
+      "address": "455 South Broadway, Denver, CO 80209",
+      "coordinates": {
+        "lat": 39.7223,
+        "lng": -104.9903
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_5",
+      "address": "3030 Kipling Street, Lakewood, CO 80215",
+      "coordinates": {
+        "lat": 39.7041,
+        "lng": -105.1447
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_6",
+      "address": "1000 West 11th Avenue, Denver, CO 80204",
+      "coordinates": {
+        "lat": 39.7351,
+        "lng": -104.9886
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_7",
+      "address": "2501 East 13th Avenue, Denver, CO 80206",
+      "coordinates": {
+        "lat": 39.7246,
+        "lng": -104.9569
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_8",
+      "address": "2001 South Parker Road, Aurora, CO 80014",
+      "coordinates": {
+        "lat": 39.69,
+        "lng": -104.7699
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_9",
+      "address": "600 South Broadway, Denver, CO 80209",
+      "coordinates": {
+        "lat": 39.7217,
+        "lng": -104.9903
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_10",
+      "address": "1850 Wazee Street, Denver, CO 80202",
+      "coordinates": {
+        "lat": 39.7561,
+        "lng": -104.9853
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_11",
+      "address": "101 South Tryon Street, Charlotte, NC 28202",
+      "coordinates": {
+        "lat": 35.2271,
+        "lng": -80.8431
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_12",
+      "address": "300 East 7th Street, Charlotte, NC 28202",
+      "coordinates": {
+        "lat": 35.2283,
+        "lng": -80.8314
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_13",
+      "address": "500 South McDowell Street, Charlotte, NC 28204",
+      "coordinates": {
+        "lat": 35.2156,
+        "lng": -80.8485
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_14",
+      "address": "400 South Tryon Street, Charlotte, NC 28202",
+      "coordinates": {
+        "lat": 35.2253,
+        "lng": -80.8431
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_15",
+      "address": "220 North Davie Street, Winston-Salem, NC 27101",
+      "coordinates": {
+        "lat": 36.0996,
+        "lng": -80.2439
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_16",
+      "address": "1000 Polk Street, Charlotte, NC 28211",
+      "coordinates": {
+        "lat": 35.2067,
+        "lng": -80.8128
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_17",
+      "address": "1201 North Church Street, Charlotte, NC 28206",
+      "coordinates": {
+        "lat": 35.2347,
+        "lng": -80.8213
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_18",
+      "address": "800 North Tyron Street, Charlotte, NC 28206",
+      "coordinates": {
+        "lat": 35.2337,
+        "lng": -80.8331
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_19",
+      "address": "45 McDowell Street, Charlotte, NC 28204",
+      "coordinates": {
+        "lat": 35.2156,
+        "lng": -80.8331
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_20",
+      "address": "1501 South Tryon Street, Charlotte, NC 28203",
+      "coordinates": {
+        "lat": 35.219,
+        "lng": -80.8381
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_21",
+      "address": "201 West Trade Street, Charlotte, NC 28202",
+      "coordinates": {
+        "lat": 35.2267,
+        "lng": -80.845
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_22",
+      "address": "2600 West Sugar Creek Road, Charlotte, NC 28262",
+      "coordinates": {
+        "lat": 35.3225,
+        "lng": -80.9485
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_23",
+      "address": "1701 South Boulevard, Charlotte, NC 28203",
+      "coordinates": {
+        "lat": 35.2142,
+        "lng": -80.8356
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_24",
+      "address": "3500 Old Greensboro Road, Summerfield, NC 27358",
+      "coordinates": {
+        "lat": 36.1042,
+        "lng": -79.9681
+      },
+      "isBulkUpload": true
+    },
+    {
+      "id": "bulk_25",
+      "address": "2500 East Independence Boulevard, Charlotte, NC 28205",
+      "coordinates": {
+        "lat": 35.2054,
+        "lng": -80.7756
+      },
+      "isBulkUpload": true
+    }
+  ],
+  "totalExtracted": 25,
+  "successfullyGeocoded": 25,
+  "failed": []
+}
