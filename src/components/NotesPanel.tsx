@@ -27,6 +27,8 @@ export default function NotesPanel({
 
   const handleSave = () => {
     onNotesChange(localNotes);
+    // Close panel after saving so updates are visible in the pinned menu
+    onClose();
   };
 
   return (

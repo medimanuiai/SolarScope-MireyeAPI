@@ -72,7 +72,8 @@ export default function MapView() {
     async (coords: Coordinates) => {
       setShowHero(false);
       setShowChat(false);
-      setShowNotes(true);
+      // Do not open the notes panel when clicking the map — close it instead
+      setShowNotes(false);
       flyToRef.current?.(coords);
       const results = await geocodeAddress(`${coords.lat},${coords.lng}`).catch(() => []);
       const address = results[0]?.placeName ?? `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`;
