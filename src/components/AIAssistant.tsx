@@ -7,7 +7,7 @@ import { generateAIResponse, QUICK_PROMPTS } from '@/lib/ai-assistant';
 import type { SolarScore, ChatMessage } from '@/types';
 
 interface AIAssistantProps {
-  score?: SolarScore;
+  score?: SolarScore | null;
   sites?: any[];
   onClose: () => void;
 }
@@ -106,7 +106,7 @@ export default function AIAssistant({ score, sites, onClose }: AIAssistantProps)
           response = data.answer;
         } else {
           // Fallback to local logic if Mireye ask fails or returns nothing
-          response = generateAIResponse(text, score);
+          response = generateAIResponse(text, score ?? null);
         }
 
         const aiMsg: ChatMessage = {
@@ -122,7 +122,7 @@ export default function AIAssistant({ score, sites, onClose }: AIAssistantProps)
         const aiMsg: ChatMessage = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
-          content: "I'm having trouble connecting to my intelligence source right now. Based on the site parameters, " + generateAIResponse(text, score),
+          content: "I'm having trouble connecting to my intelligence source right now. Based on the site parameters, " + generateAIResponse(text, score ?? null),
           timestamp: new Date().toISOString(),
         };
         setMessages(prev => [...prev, aiMsg]);

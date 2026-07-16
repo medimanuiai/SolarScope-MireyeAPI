@@ -35,7 +35,8 @@ export async function POST(req: NextRequest) {
       const sitesText = results.map((r, idx) => {
         const header = `Site ${idx + 1}: ${r.address ?? `${r.lat},${r.lng}`}`;
         if (r.mireyeError) return `${header}\nMireye error: ${r.mireyeError}`;
-        const mireye = (r.mireye || '').toString().trim();
+        // guard for either mireye or mireyeError and safely coerce to string
+        const mireye = (('mireye' in r && r.mireye) ? r.mireye : '').toString().trim();
         return `${header}\n${mireye || 'No Mireye data returned.'}`;
       }).join('\n\n');
 
