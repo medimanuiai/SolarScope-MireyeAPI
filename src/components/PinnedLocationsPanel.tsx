@@ -58,21 +58,21 @@ export default function PinnedLocationsPanel({
             animate={{ x: 0 }}
             exit={{ x: -400 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed top-0 left-0 h-screen w-96 z-[100] bg-gradient-to-b from-slate-950 to-slate-900 border-r border-white/10 flex flex-col shadow-2xl"
+            className="fixed top-0 left-0 h-screen w-96 z-[100] bg-white border-r border-gray-200 flex flex-col shadow-lg"
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-white/10">
+            <div className="flex items-center justify-between p-4 border-b border-gray-100">
               <div className="flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-amber-400" />
-                <h2 className="text-lg font-semibold text-white">
+                <h2 className="text-lg font-semibold text-gray-900">
                   Pinned Sites ({sites.length})
                 </h2>
               </div>
               <button
                 onClick={onClose}
-                className="p-1 rounded-lg hover:bg-white/10 transition-colors"
+                className="p-1 rounded-lg hover:bg-gray-50 transition-colors"
               >
-                <X className="w-5 h-5 text-white/60" />
+                <X className="w-5 h-5 text-gray-500" />
               </button>
             </div>
 
@@ -80,7 +80,7 @@ export default function PinnedLocationsPanel({
             <div className="flex-1 overflow-y-auto">
               {sites.length === 0 ? (
                 <div className="flex items-center justify-center h-full px-4 text-center">
-                  <p className="text-white/40 text-sm">
+                  <p className="text-gray-500 text-sm">
                     No pinned sites yet. Pin locations from the map to view them here.
                   </p>
                 </div>
@@ -92,12 +92,12 @@ export default function PinnedLocationsPanel({
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="group relative rounded-xl border border-white/10 bg-white/5 p-4 hover:bg-white/10 transition-all cursor-pointer"
+                      className="group relative rounded-xl border border-gray-100 bg-white p-4 hover:bg-gray-50 transition-all cursor-pointer"
                       onClick={() => onSelectSite(site)}
                     >
                       {/* Card Content */}
                       <div className="flex-1 min-w-0 mb-2">
-                        <h3 className="font-semibold text-white text-sm truncate group-hover:text-amber-400 transition-colors">
+                        <h3 className="font-semibold text-gray-900 text-sm truncate group-hover:text-amber-500 transition-colors">
                           {site.address}
                         </h3>
                         {site.score ? (
@@ -109,16 +109,16 @@ export default function PinnedLocationsPanel({
                                   {site.score.overall}
                                 </span>
                               </div>
-                              <span className="text-xs text-white/50">
-                                Grade: <span className="font-semibold text-white/70">{site.score.grade}</span>
+                              <span className="text-xs text-gray-500">
+                                Grade: <span className="font-semibold text-gray-700">{site.score.grade}</span>
                               </span>
                             </div>
-                            <p className="text-[11px] text-white/40 mt-1 line-clamp-2">
+                            <p className="text-[11px] text-gray-600 mt-1 line-clamp-2">
                               {site.score.summary}
                             </p>
                           </>
                         ) : (
-                          <p className="text-xs text-white/40 mt-2">
+                          <p className="text-xs text-gray-500 mt-2">
                             {site.isBulkUpload ? '📍 Bulk uploaded · No analysis yet' : 'Pending analysis'}
                           </p>
                         )}
@@ -131,7 +131,7 @@ export default function PinnedLocationsPanel({
                             value={notesText}
                             onChange={(e) => setNotesText(e.target.value)}
                             placeholder="Add notes about this site..."
-                            className="w-full h-16 px-2 py-1.5 bg-white/10 border border-white/20 rounded text-white text-xs placeholder-white/40 resize-none focus:outline-none focus:border-amber-400/50"
+                            className="w-full h-16 px-2 py-1.5 bg-gray-50 border border-gray-200 rounded text-gray-900 text-xs placeholder-gray-400 resize-none focus:outline-none focus:border-amber-400"
                           />
                           <div className="flex gap-2">
                             <button
@@ -145,7 +145,7 @@ export default function PinnedLocationsPanel({
                                 e.stopPropagation();
                                 setEditingNotesId(null);
                               }}
-                              className="flex-1 px-2 py-1 bg-white/10 hover:bg-white/20 text-white/80 font-semibold text-xs rounded transition-colors"
+                              className="flex-1 px-2 py-1 bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold text-xs rounded transition-colors"
                             >
                               Cancel
                             </button>
@@ -154,18 +154,18 @@ export default function PinnedLocationsPanel({
                       ) : site.notes ? (
                         <button
                           onClick={(e) => handleStartEditingNotes(e, site)}
-                          className="w-full mb-3 flex items-start gap-2 p-2 bg-white/5 hover:bg-white/10 rounded text-left transition-colors"
+                          className="w-full mb-3 flex items-start gap-2 p-2 bg-gray-50 hover:bg-gray-100 rounded text-left transition-colors"
                         >
-                          <FileText className="w-3 h-3 text-white/40 flex-shrink-0 mt-0.5" />
-                          <p className="text-xs text-white/70 line-clamp-2">{site.notes}</p>
+                          <FileText className="w-3 h-3 text-gray-400 flex-shrink-0 mt-0.5" />
+                          <p className="text-xs text-gray-700 line-clamp-2">{site.notes}</p>
                         </button>
                       ) : (
                         <button
                           onClick={(e) => handleStartEditingNotes(e, site)}
-                          className="w-full mb-3 flex items-center gap-2 p-2 bg-white/5 hover:bg-white/10 rounded text-left transition-colors"
+                          className="w-full mb-3 flex items-center gap-2 p-2 bg-gray-50 hover:bg-gray-100 rounded text-left transition-colors"
                         >
-                          <FileText className="w-3 h-3 text-white/40" />
-                          <p className="text-xs text-white/40">Add notes...</p>
+                          <FileText className="w-3 h-3 text-gray-400" />
+                          <p className="text-xs text-gray-500">Add notes...</p>
                         </button>
                       )}
 
@@ -175,7 +175,7 @@ export default function PinnedLocationsPanel({
                           e.stopPropagation();
                           onRemoveSite(site.id);
                         }}
-                        className="absolute top-3 right-3 p-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/40 opacity-0 group-hover:opacity-100 transition-all"
+                        className="absolute top-3 right-3 p-1.5 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 opacity-0 group-hover:opacity-100 transition-all"
                         title="Remove site"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

@@ -35,25 +35,46 @@ const WEIGHTS: Record<string, number> = {
 // ── Field name aliases — Mireye may use different naming conventions ──────────
 
 const FIELD_ALIASES: Record<string, string[]> = {
-  ghi:            ['ghi', 'global_horizontal_irradiance', 'solar_ghi', 'irradiance', 'solar_radiation'],
-  dni:            ['dni', 'direct_normal_irradiance', 'solar_dni'],
-  slope:          ['slope', 'terrain_slope', 'elevation_slope', 'grade'],
-  elevation:      ['elevation', 'altitude'],
-  flood_risk:     ['flood_risk', 'fema_flood_zone', 'flood_zone', 'flood_hazard'],
-  wildfire_risk:  ['wildfire_risk', 'fire_risk', 'wildfire_hazard', 'fire_hazard'],
-  land_cover:     ['land_cover', 'nlcd_land_cover', 'land_use', 'landcover'],
-  tree_canopy:    ['tree_canopy', 'tree_cover', 'canopy_cover', 'forest_cover'],
-  grid_distance:  ['grid_distance', 'transmission_distance', 'utility_distance', 'power_line_distance'],
-  substation:     ['substation_distance', 'substation', 'nearest_substation'],
-  temp:           ['temperature', 'avg_temp', 'mean_temperature', 'temp'],
-  humidity:       ['humidity', 'relative_humidity'],
-  earthquake:     ['earthquake_risk', 'seismic_hazard', 'seismic_risk'],
-  tornado:        ['tornado_risk', 'tornado_hazard'],
-  hail:           ['hail_risk', 'hail_hazard'],
-  road_distance:  ['road_distance', 'nearest_road', 'road_proximity', 'road_access_distance'],
-  wetland:        ['wetland', 'wetland_present', 'wetland_coverage', 'wetland_pct'],
-  road_density:   ['road_density', 'road_coverage'],
-  soil:           ['soil', 'soil_type', 'soil_bearing', 'soil_bearing_capacity'],
+  ghi:              ['ghi', 'global_horizontal_irradiance', 'solar_ghi', 'irradiance', 'solar_radiation', 'ghi_annual_kwh_m2_day'],
+  dni:              ['dni', 'direct_normal_irradiance', 'solar_dni', 'dni_annual_kwh_m2_day'],
+  pv_capacity:      ['pv_capacity_factor_pct', 'pv_capacity_factor'],
+  pv_yield:         ['pv_specific_yield_kwh_per_kw', 'pv_specific_yield'],
+  tilt:             ['optimal_fixed_tilt_degrees'],
+  albedo:           ['surface_albedo_annual'],
+  slope:            ['slope', 'terrain_slope', 'elevation_slope', 'grade', 'slope_degrees'],
+  aspect:           ['aspect_degrees'],
+  aspect_cardinal:  ['aspect_cardinal'],
+  grading_class:    ['grading_difficulty_class'],
+  elevation:        ['elevation', 'altitude'],
+  flood_risk:       ['flood_risk', 'fema_flood_zone', 'flood_zone', 'flood_hazard'],
+  wildfire_risk:    ['wildfire_risk', 'fire_risk', 'wildfire_hazard', 'fire_hazard'],
+  land_cover:       ['land_cover', 'nlcd_land_cover', 'land_use', 'landcover'],
+  is_cultivated:    ['is_cultivated'],
+  prime_farmland:   ['prime_farmland_classification'],
+  mgmt_agency:      ['surface_management_agency'],
+  blm_land_status:  ['blm_solar_application_land_status'],
+  tree_canopy:      ['tree_canopy', 'tree_cover', 'canopy_cover', 'forest_cover', 'tree_canopy_pct'],
+  grid_distance:    ['grid_distance', 'transmission_distance', 'utility_distance', 'power_line_distance'],
+  substation:       ['substation_distance', 'substation', 'nearest_substation'],
+  solar_facility_distance: ['nearest_utility_solar_facility_distance_m'],
+  solar_facility_capacity: ['nearest_utility_solar_facility_capacity_mw'],
+  repowering_distance: ['nearest_repowering_site_distance_m'],
+  temp:             ['temperature', 'avg_temp', 'mean_temperature', 'temp', 'mean_annual_dry_bulb_temperature_degc'],
+  humidity:         ['humidity', 'relative_humidity'],
+  snow_days:        ['mean_annual_snow_cover_days'],
+  hot_days:         ['days_above_32c_annual_count'],
+  earthquake:       ['earthquake_risk', 'seismic_hazard', 'seismic_risk'],
+  tornado:          ['tornado_risk', 'tornado_hazard'],
+  hail:             ['hail_risk', 'hail_hazard'],
+  road_distance:    ['road_distance', 'nearest_road', 'road_proximity', 'road_access_distance'],
+  wetland:          ['wetland', 'wetland_present', 'wetland_coverage', 'wetland_pct'],
+  road_density:     ['road_density', 'road_coverage'],
+  housing_density:  ['housing_units_density_per_km2'],
+  housing_count:    ['housing_units_within_1km'],
+  soil:             ['soil', 'soil_type', 'soil_bearing', 'soil_bearing_capacity'],
+  soil_group:       ['soil_hydrologic_group'],
+  soil_erodibility: ['soil_erodibility_k_factor'],
+  soil_water_capacity: ['soil_available_water_capacity'],
 };
 
 // ── Main scoring function ─────────────────────────────────────────────────────
@@ -113,10 +134,13 @@ function scoreSolarResource(
 ): ScoringCategory {
   const ghi = getNum(lookup, 'ghi');
   const dni = getNum(lookup, 'dni');
+  const capacityFactor = getNum(lookup, 'pv_capacity');
+  const specificYield = getNum(lookup, 'pv_yield');
+  const tilt = getNum(lookup, 'tilt');
 
   let score = 50;
   let explanation = 'Estimated from regional solar data.';
-  const confidence = ghi !== null ? 88 : 55;
+  let confidence = ghi !== null ? 88 : 55;
 
   if (ghi !== null) {
     // GHI typically ranges 3–7 kWh/m²/day in the US
@@ -132,6 +156,18 @@ function scoreSolarResource(
     explanation = `Direct Normal Irradiance of ${dni.toFixed(2)} kWh/m²/day.`;
   }
 
+  if (capacityFactor !== null) {
+    const pct = capacityFactor > 1 ? capacityFactor : capacityFactor * 100;
+    explanation += ` Modeled PV capacity factor of ${pct.toFixed(1)}%.`;
+    confidence = Math.max(confidence, 90);
+  }
+  if (specificYield !== null) {
+    explanation += ` Expected specific yield of ${specificYield.toFixed(0)} kWh/kW/year.`;
+  }
+  if (tilt !== null) {
+    explanation += ` Optimal fixed-tilt angle: ${tilt.toFixed(0)}°.`;
+  }
+
   return {
     id: 'solar_resource',
     label: 'Solar Resource',
@@ -142,12 +178,14 @@ function scoreSolarResource(
     source: 'NREL National Solar Radiation Database (NSRDB)',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['ghi', 'dni'],
+    mireyeFields: ['ghi', 'dni', 'pv_capacity', 'pv_yield'],
   };
 }
 
 function scoreBuildability(lookup: FieldLookup): ScoringCategory {
   const slope = getNum(lookup, 'slope');
+  const gradingClass = lookup['grading_class'];
+  const aspectCardinal = lookup['aspect_cardinal'];
 
   let score = 70;
   let explanation = 'Terrain buildability estimated from regional data.';
@@ -172,6 +210,13 @@ function scoreBuildability(lookup: FieldLookup): ScoringCategory {
     }
   }
 
+  if (gradingClass?.value !== null && gradingClass?.value !== undefined) {
+    explanation += ` Grading difficulty classified as "${gradingClass.value}".`;
+  }
+  if (aspectCardinal?.value !== null && aspectCardinal?.value !== undefined) {
+    explanation += ` Slope faces ${aspectCardinal.value}.`;
+  }
+
   return {
     id: 'buildability',
     label: 'Terrain & Buildability',
@@ -182,7 +227,7 @@ function scoreBuildability(lookup: FieldLookup): ScoringCategory {
     source: 'USGS National Elevation Dataset (NED)',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['slope', 'elevation'],
+    mireyeFields: ['slope', 'aspect', 'grading_class'],
   };
 }
 
@@ -269,105 +314,137 @@ function scoreWildfireRisk(lookup: FieldLookup): ScoringCategory {
 }
 
 function scoreLandCover(lookup: FieldLookup): ScoringCategory {
-  const raw = lookup['land_cover'];
+  const isCultivated = lookup['is_cultivated'];
+  const primeFarmland = lookup['prime_farmland'];
+  const mgmtAgency = lookup['mgmt_agency'];
+  const blmStatus = lookup['blm_land_status'];
+  const repoweringDist = getNum(lookup, 'repowering_distance');
 
   let score = 65;
-  let explanation = 'Land cover classification not available.';
-  const confidence = raw?.value !== null && raw?.value !== undefined ? 80 : 50;
+  const notes: string[] = [];
+  let hasData = false;
+  const confidence = isCultivated?.value !== null && isCultivated?.value !== undefined ? 80 : 50;
 
-  if (raw?.value !== null && raw?.value !== undefined) {
-    const val = String(raw.value ?? '').toLowerCase();
-    const code = Number(raw.value);
-
-    // NLCD land cover codes
-    const excellent = [21, 22, 23, 24, 81, 82]; // developed, cultivated
-    const good = [71, 52];                        // grassland, shrub
-    const poor = [41, 42, 43, 90, 95];           // forest, wetland
-
-    if (excellent.includes(code) || val.includes('developed') || val.includes('urban') || val.includes('cultivated')) {
-      score = 90;
-      explanation = 'Developed or cultivated land — strong candidate for rooftop or agrivoltaic installation.';
-    } else if (good.includes(code) || val.includes('grass') || val.includes('shrub') || val.includes('barren')) {
-      score = 72;
-      explanation = 'Open land cover. Suitable for ground-mount solar with minimal clearing.';
-    } else if (poor.includes(code) || val.includes('forest') || val.includes('wetland')) {
-      score = 35;
-      explanation = 'Forested or wetland area. Significant permitting and clearing challenges; increased shading risk.';
+  if (isCultivated?.value !== null && isCultivated?.value !== undefined) {
+    hasData = true;
+    const cultivated = isCultivated.value === true || String(isCultivated.value).toLowerCase() === 'true' || isCultivated.value === 1;
+    if (cultivated) {
+      score = 55;
+      notes.push('actively cultivated cropland, which may reduce siting flexibility or favor agrivoltaic design');
+    } else {
+      score = 85;
+      notes.push('not actively cultivated, reducing agricultural land-use conflicts');
     }
   }
 
+  if (primeFarmland?.value !== null && primeFarmland?.value !== undefined) {
+    hasData = true;
+    const val = String(primeFarmland.value).toLowerCase();
+    if (val.includes('prime') || val.includes('statewide')) {
+      score = clamp(score - 15);
+      notes.push(`classified as "${primeFarmland.value}" — may trigger additional agricultural land-use permitting`);
+    } else {
+      score = clamp(score + 5);
+      notes.push('not classified as prime farmland');
+    }
+  }
+
+  if (mgmtAgency?.value !== null && mgmtAgency?.value !== undefined) {
+    hasData = true;
+    notes.push(`surface managed by ${mgmtAgency.value}`);
+  }
+
+  if (blmStatus?.value !== null && blmStatus?.value !== undefined) {
+    hasData = true;
+    notes.push(`BLM solar application land status: ${blmStatus.value}`);
+  }
+
+  if (repoweringDist !== null) {
+    hasData = true;
+    if (repoweringDist < 5000) {
+      score = clamp(score + 8);
+      notes.push(`an EPA RE-Powering screened brownfield/landfill site is ${(repoweringDist / 1000).toFixed(1)}km away, suggesting nearby disturbed land favorable for redevelopment`);
+    } else {
+      notes.push(`nearest EPA RE-Powering screened site is ${(repoweringDist / 1000).toFixed(1)}km away`);
+    }
+  }
+
+  const explanation = hasData
+    ? `Land use assessment: ${notes.join('; ')}.`
+    : 'Land use and farmland classification data not available for this location.';
+
   return {
     id: 'land_cover',
-    label: 'Land Cover',
+    label: 'Land Use & Permitting',
     score: clamp(score),
     weight: WEIGHTS.land_cover,
     status: toStatus(score),
     explanation,
-    source: 'NLCD National Land Cover Database (USGS)',
+    source: 'USDA NRCS Soil Survey / BLM Solar Programmatic EIS / EPA RE-Powering America\'s Land',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['land_cover'],
+    mireyeFields: ['is_cultivated', 'prime_farmland', 'mgmt_agency', 'blm_land_status', 'repowering_distance'],
   };
 }
 
 function scoreGridAccessibility(lookup: FieldLookup): ScoringCategory {
-  const gridDist = getNum(lookup, 'grid_distance');
-  const substation = getNum(lookup, 'substation');
+  const facilityDist = getNum(lookup, 'solar_facility_distance');
+  const facilityCapacity = getNum(lookup, 'solar_facility_capacity');
 
   let score = 60;
-  let explanation = 'Utility infrastructure proximity data not available.';
-  const confidence = gridDist !== null || substation !== null ? 80 : 45;
+  let explanation = 'No nearby utility-scale solar facility data available for this location.';
+  let confidence = 45;
 
-  if (gridDist !== null) {
-    if (gridDist < 200) {
-      score = 98;
-      explanation = `Transmission line within ${gridDist.toFixed(0)}m. Direct interconnection possible at minimal cost.`;
-    } else if (gridDist < 1000) {
-      score = 88;
-      explanation = `Power infrastructure at ${gridDist.toFixed(0)}m. Short tie-line; standard interconnection study expected.`;
-    } else if (gridDist < 3000) {
-      score = 65;
-      explanation = `Grid access at ${(gridDist / 1000).toFixed(1)}km. Medium tie-line; developer-funded extension likely required.`;
-    } else if (gridDist < 8000) {
-      score = 38;
-      explanation = `Nearest transmission line is ${(gridDist / 1000).toFixed(1)}km. Significant interconnection investment required.`;
+  if (facilityDist !== null) {
+    confidence = 85;
+    if (facilityDist < 5000) {
+      score = 95;
+      explanation = `An existing utility-scale solar facility is ${(facilityDist / 1000).toFixed(1)}km away, indicating established grid interconnection capacity and developer precedent nearby.`;
+    } else if (facilityDist < 15000) {
+      score = 78;
+      explanation = `Nearest utility-scale solar facility is ${(facilityDist / 1000).toFixed(1)}km away — moderate regional precedent for grid interconnection and permitting.`;
+    } else if (facilityDist < 30000) {
+      score = 55;
+      explanation = `Nearest utility-scale solar facility is ${(facilityDist / 1000).toFixed(1)}km away. Limited regional precedent; interconnection feasibility should be studied directly with the local utility.`;
     } else {
-      score = 15;
-      explanation = `Remote grid distance (${(gridDist / 1000).toFixed(1)}km). Off-grid or islanded microgrid design may be preferred.`;
+      score = 30;
+      explanation = `No utility-scale solar facility within 30km. Grid interconnection capacity in this area is unproven and should be verified with the local utility.`;
     }
-  } else if (substation !== null) {
-    score = Math.round(clamp(100 - (substation / 200)));
-    explanation = `Nearest substation approximately ${(substation / 1000).toFixed(1)}km away.`;
+
+    if (facilityCapacity !== null) {
+      explanation += ` Nearest facility capacity: ${facilityCapacity.toFixed(1)} MW.`;
+    }
   }
 
   return {
     id: 'grid_accessibility',
-    label: 'Grid Accessibility',
+    label: 'Regional Solar Infrastructure',
     score: clamp(score),
     weight: WEIGHTS.grid_accessibility,
     status: toStatus(score),
     explanation,
-    source: 'EIA Electric Power Infrastructure / HIFLD',
+    source: 'USGS U.S. Large-Scale Solar PV Database (USPVDB)',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['grid_distance', 'substation'],
+    mireyeFields: ['solar_facility_distance', 'solar_facility_capacity'],
   };
 }
 
 function scoreClimate(lookup: FieldLookup): ScoringCategory {
   const temp = getNum(lookup, 'temp');
   const humidity = getNum(lookup, 'humidity');
+  const albedo = getNum(lookup, 'albedo');
 
   let score = 65;
   let explanation = 'Climate data not available. Score based on regional averages.';
-  const confidence = temp !== null ? 75 : 50;
+  const confidence = temp !== null ? 80 : 50;
 
   if (temp !== null) {
     // Ideal PV temp ~25°C. Efficiency decreases ~0.4% per °C above 25°C
     const deviation = Math.abs(temp - 25);
     score = Math.max(40, Math.round(95 - deviation * 1.5));
     explanation =
-      `Mean temperature ${temp.toFixed(1)}°C. ` +
+      `Mean annual dry-bulb temperature of ${temp.toFixed(1)}°C. ` +
       (temp < 15 ? 'Cool climate maintains high PV efficiency but may reduce annual hours.' :
        temp <= 30 ? 'Optimal temperature range for PV performance.' :
                     'High ambient temperatures can reduce panel efficiency; cooling gaps advised.');
@@ -376,6 +453,10 @@ function scoreClimate(lookup: FieldLookup): ScoringCategory {
   if (humidity !== null && humidity > 70) {
     score = Math.max(score - 10, 30);
     explanation += ` High relative humidity (${humidity.toFixed(0)}%) may accelerate panel soiling and corrosion.`;
+  }
+
+  if (albedo !== null) {
+    explanation += ` Surface albedo of ${albedo.toFixed(2)} ${albedo > 0.3 ? 'provides a modest bifacial generation boost.' : 'is typical for the surrounding terrain.'}`;
   }
 
   return {
@@ -388,55 +469,63 @@ function scoreClimate(lookup: FieldLookup): ScoringCategory {
     source: 'NOAA Climate Data / ERA5 Reanalysis',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['temp', 'humidity'],
+    mireyeFields: ['temp', 'albedo'],
   };
 }
 
 function scoreNaturalHazards(lookup: FieldLookup): ScoringCategory {
+  // Legacy hazard fields (kept for compatibility if a future preset returns them)
   const earthquake = getNum(lookup, 'earthquake');
   const tornado = getNum(lookup, 'tornado');
   const hail = getNum(lookup, 'hail');
+  // Real fields Mireye currently returns for climate-extreme equipment stress
+  const snowDays = getNum(lookup, 'snow_days');
+  const hotDays = getNum(lookup, 'hot_days');
 
   let score = 75;
-  let explanation = 'Combined natural hazard assessment.';
-  const confidence = earthquake !== null || tornado !== null || hail !== null ? 80 : 55;
+  let explanation = 'Climate extremes data not available.';
+  let confidence = 55;
 
   const penalties: number[] = [];
+  const notes: string[] = [];
 
-  if (earthquake !== null) {
-    const v = earthquake > 1 ? earthquake / 100 : earthquake;
-    penalties.push(v);
+  if (earthquake !== null) penalties.push(earthquake > 1 ? earthquake / 100 : earthquake);
+  if (tornado !== null) penalties.push((tornado > 1 ? tornado / 100 : tornado) * 0.8);
+  if (hail !== null) penalties.push((hail > 1 ? hail / 100 : hail) * 0.6);
+
+  if (snowDays !== null) {
+    confidence = 82;
+    // > 30 days/year of snow cover starts to meaningfully cut winter generation and adds load stress
+    penalties.push(clamp(snowDays / 90, 0, 1) * 0.5);
+    notes.push(`${snowDays.toFixed(0)} days/year of snow cover${snowDays > 30 ? ' (periodic winter generation loss and snow-load design considerations)' : ''}`);
   }
-  if (tornado !== null) {
-    const v = tornado > 1 ? tornado / 100 : tornado;
-    penalties.push(v * 0.8);
-  }
-  if (hail !== null) {
-    const v = hail > 1 ? hail / 100 : hail;
-    penalties.push(v * 0.6);
+  if (hotDays !== null) {
+    confidence = 82;
+    penalties.push(clamp(hotDays / 120, 0, 1) * 0.5);
+    notes.push(`${hotDays.toFixed(0)} days/year above 32°C${hotDays > 60 ? ' (elevated thermal derating risk)' : ''}`);
   }
 
   if (penalties.length > 0) {
     const avgPenalty = penalties.reduce((a, b) => a + b, 0) / penalties.length;
     score = Math.round(clamp(100 - avgPenalty * 100));
-    explanation = `Combined seismic, wind, and hail hazard score. ${
-      score > 80 ? 'Low overall natural hazard exposure.' :
-      score > 60 ? 'Moderate hazard profile; standard IBC code compliance sufficient.' :
-                   'Elevated hazard profile; reinforced mounting and impact-resistant panels recommended.'
+    explanation = `Climate extremes: ${notes.join('; ') || 'combined seismic, wind, and hail hazard score'}. ${
+      score > 80 ? 'Low overall exposure to equipment-stressing weather extremes.' :
+      score > 60 ? 'Moderate exposure; standard IBC/thermal design margins sufficient.' :
+                   'Elevated exposure; reinforced mounting and thermal derating margins recommended.'
     }`;
   }
 
   return {
     id: 'natural_hazards',
-    label: 'Natural Hazards',
+    label: 'Climate Extremes',
     score: clamp(score),
     weight: WEIGHTS.natural_hazards,
     status: toStatus(score),
     explanation,
-    source: 'USGS Seismic Hazard Maps / NOAA Storm Data',
+    source: 'NREL Climate Normals / USGS Seismic Hazard Maps',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['earthquake', 'tornado', 'hail'],
+    mireyeFields: ['snow_days', 'hot_days', 'earthquake', 'tornado', 'hail'],
   };
 }
 
@@ -475,10 +564,19 @@ function scoreTreeCover(lookup: FieldLookup): ScoringCategory {
 function scoreRoadAccessibility(lookup: FieldLookup): ScoringCategory {
   const roadDist = getNum(lookup, 'road_distance');
   const roadDensity = getNum(lookup, 'road_density');
+  const housingDensity = getNum(lookup, 'housing_density');
+  const housingCount = getNum(lookup, 'housing_count');
 
   let score = 72;
   let explanation = 'Road accessibility data not available; assumed moderate access based on regional patterns.';
-  const confidence = roadDist !== null ? 82 : 50;
+  let confidence = roadDist !== null ? 82 : 50;
+
+  if (roadDist === null && roadDensity === null && housingDensity !== null) {
+    // Proxy: denser housing nearby implies an established local road network
+    confidence = 75;
+    score = Math.round(clamp(35 + Math.min(housingDensity, 400) / 6));
+    explanation = `No direct road-distance data returned; using housing density (${housingDensity.toFixed(0)} units/km²${housingCount !== null ? `, ${housingCount.toFixed(0)} units within 1km` : ''}) as a proxy for local road network access. ${score > 70 ? 'Developed surroundings suggest good access.' : 'Sparser surroundings suggest access roads may need to be verified on-site.'}`;
+  }
 
   if (roadDist !== null) {
     if (roadDist < 100) {
@@ -501,25 +599,26 @@ function scoreRoadAccessibility(lookup: FieldLookup): ScoringCategory {
 
   return {
     id: 'road_accessibility',
-    label: 'Road Accessibility',
+    label: 'Regional Accessibility',
     score: clamp(score),
     weight: WEIGHTS.road_accessibility,
     status: toStatus(score),
     explanation,
-    source: 'TIGER/Line US Road Network (US Census Bureau)',
+    source: 'TIGER/Line US Road Network (US Census Bureau) / Housing Density',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['road_distance', 'road_density'],
+    mireyeFields: ['road_distance', 'road_density', 'housing_density'],
   };
 }
 
 function scoreWetlandExposure(lookup: FieldLookup): ScoringCategory {
   const wetland = getNum(lookup, 'wetland');
-  const landCover = getNum(lookup, 'land_cover');
+  const soilGroup = lookup['soil_group'];
+  const soilWaterCapacity = getNum(lookup, 'soil_water_capacity');
 
   let score = 85;
-  let explanation = 'No wetland data available. Risk assessed from land cover classification.';
-  const confidence = wetland !== null ? 85 : landCover !== null ? 60 : 45;
+  let explanation = 'No wetland or soil drainage data available for this location.';
+  let confidence = wetland !== null ? 85 : 45;
 
   if (wetland !== null && wetland !== undefined) {
     const pct = wetland > 1 ? wetland : wetland * 100;
@@ -536,28 +635,35 @@ function scoreWetlandExposure(lookup: FieldLookup): ScoringCategory {
       score = 12;
       explanation = `High wetland coverage (${pct.toFixed(0)}%). Site largely undevelopable without major mitigation and federal permitting.`;
     }
-  } else if (landCover !== null && landCover !== undefined) {
-    const wetlandCodes = [90, 95]; // NLCD wetland codes
-    if (wetlandCodes.includes(landCover)) {
-      score = 20;
-      explanation = 'NLCD land cover indicates wetland classification. Section 404 delineation and Army Corps of Engineers permitting required.';
-    } else {
+  } else if (soilGroup?.value !== null && soilGroup?.value !== undefined) {
+    confidence = 65;
+    const group = String(soilGroup.value).toUpperCase();
+    if (group.includes('D')) {
+      score = 45;
+      explanation = `Soil hydrologic group ${soilGroup.value} indicates poorly drained soils, often correlated with elevated wetland/high water table risk. On-site wetland delineation recommended.`;
+    } else if (group.includes('A') || group.includes('B')) {
       score = 88;
-      explanation = 'Non-wetland land cover class. Low probability of jurisdictional wetland constraints at this location.';
+      explanation = `Soil hydrologic group ${soilGroup.value} indicates well-drained soils, correlating with low wetland/high water table risk.`;
+    } else {
+      score = 70;
+      explanation = `Soil hydrologic group ${soilGroup.value} indicates moderate drainage; wetland risk assumed low-to-moderate.`;
+    }
+    if (soilWaterCapacity !== null) {
+      explanation += ` Available water capacity: ${soilWaterCapacity.toFixed(2)}.`;
     }
   }
 
   return {
     id: 'wetland_exposure',
-    label: 'Wetland Exposure',
+    label: 'Wetland & Drainage Risk',
     score: clamp(score),
     weight: WEIGHTS.wetland_exposure,
     status: toStatus(score),
     explanation,
-    source: 'USFWS National Wetlands Inventory / NLCD (USGS)',
+    source: 'USFWS National Wetlands Inventory / USDA NRCS Soil Survey',
     confidence,
     timestamp: new Date().toISOString(),
-    mireyeFields: ['wetland', 'land_cover'],
+    mireyeFields: ['wetland', 'soil_group', 'soil_water_capacity'],
   };
 }
 
@@ -566,9 +672,11 @@ function scoreConstructionFeasibility(lookup: FieldLookup): ScoringCategory {
   const soilBearing = getNum(lookup, 'soil');
   const roadDist = getNum(lookup, 'road_distance');
   const floodVal = lookup['flood_risk'];
+  const gradingClass = lookup['grading_class'];
+  const soilErodibility = getNum(lookup, 'soil_erodibility');
 
   let score = 78;
-  const confidence = slope !== null ? 75 : 50;
+  const confidence = slope !== null || gradingClass?.value !== undefined ? 78 : 50;
 
   const challenges: string[] = [];
   let penalty = 0;
@@ -576,6 +684,14 @@ function scoreConstructionFeasibility(lookup: FieldLookup): ScoringCategory {
   if (slope !== null) {
     if (slope > 20) { penalty += 22; challenges.push(`steep terrain (${slope.toFixed(1)}°)`); }
     else if (slope > 10) { penalty += 10; challenges.push(`moderate grade (${slope.toFixed(1)}°)`); }
+  }
+
+  if (gradingClass?.value !== null && gradingClass?.value !== undefined) {
+    const val = String(gradingClass.value).toLowerCase();
+    if (val.includes('hard') || val.includes('high') || val.includes('difficult')) {
+      penalty += 15;
+      challenges.push(`grading difficulty classified as "${gradingClass.value}"`);
+    }
   }
 
   if (roadDist !== null && roadDist > 1000) {
@@ -594,6 +710,11 @@ function scoreConstructionFeasibility(lookup: FieldLookup): ScoringCategory {
   if (soilBearing !== null) {
     const norm = soilBearing > 1 ? soilBearing / 100 : soilBearing;
     if (norm < 0.4) { penalty += 10; challenges.push('poor soil bearing capacity'); }
+  }
+
+  if (soilErodibility !== null && soilErodibility > 0.32) {
+    penalty += 8;
+    challenges.push(`elevated soil erodibility (K-factor ${soilErodibility.toFixed(2)})`);
   }
 
   score = clamp(90 - penalty);

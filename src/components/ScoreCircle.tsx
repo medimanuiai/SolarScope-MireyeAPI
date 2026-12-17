@@ -116,10 +116,10 @@ export default function ScoreCircle({
 
       {/* Center content */}
       <div className="relative text-center leading-none">
-        <p className={cn('font-bold text-white tabular-nums', fontSize)} style={{ color }}>
+        <p className={cn('font-bold text-gray-900 tabular-nums', fontSize)} style={{ color }}>
           {displayScore}
         </p>
-        <p className={cn('font-semibold text-white/60 mt-0.5', gradeSize)}>
+        <p className={cn('font-semibold text-gray-600 mt-0.5', gradeSize)}>
           {grade}
         </p>
       </div>

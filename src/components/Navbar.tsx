@@ -16,45 +16,36 @@ export default function Navbar({ onSearch, onBulkUpload }: NavbarProps) {
     <motion.nav
       initial={{ y: -60, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className="fixed top-0 left-0 right-0 z-50 flex items-center px-4 sm:px-6 py-3"
-      style={{
-        background: 'linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0) 100%)',
-        backdropFilter: 'blur(0px)',
-      }}
+      transition={{ duration: 0.45, ease: [0.25, 0.46, 0.45, 0.94] }}
+      className="h-16 grid grid-cols-[1fr_minmax(0,28rem)_1fr] items-center px-4 sm:px-6 border-b border-gray-200 bg-white shrink-0"
+      style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
     >
-      {/* Logo - Fixed Left */}
-      <div className="flex-[1] flex justify-start min-w-[120px]">
-        <Link href="/" className="flex items-center gap-2 shrink-0 group">
-          <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-500/30 group-hover:shadow-amber-500/50 transition-shadow">
-            <Sun className="w-4 h-4 text-white" />
-          </div>
-          <span className="hidden sm:block font-semibold text-sm text-white tracking-tight">
-            SolarScope<span className="text-amber-400"> AI</span>
-          </span>
-        </Link>
-      </div>
-
-      {/* Search - Centered */}
-      <div className="flex-[2] max-w-xl flex justify-center">
-        <div className="w-full">
-          <SearchBar onSelect={onSearch} />
+      {/* Logo - Left */}
+      <Link href="/" className="flex items-center gap-2 justify-self-start shrink-0 group">
+        <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-500 shadow-md group-hover:shadow-lg transition-shadow">
+          <Sun className="w-4 h-4 text-white" />
         </div>
+        <span className="font-bold text-sm text-gray-900 tracking-tight hidden sm:block">
+          SolarScope<span className="text-amber-500"> AI</span>
+        </span>
+      </Link>
+
+      {/* Search - Centered & Flexible */}
+      <div className="w-full min-w-0">
+        <SearchBar onSelect={onSearch} />
       </div>
 
-      {/* Right Spacer - Balance */}
-      <div className="flex-[1] hidden md:flex justify-end min-w-[120px]">
-        {onBulkUpload && (
-          <button
-            onClick={onBulkUpload}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-white/80 hover:text-white bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/20 transition-all"
-            title="Bulk upload addresses from PDF"
-          >
-            <Upload className="w-4 h-4" />
-            <span className="hidden sm:inline">Upload Addresses</span>
-          </button>
-        )}
-      </div>
+      {/* Bulk Upload - Right */}
+      {onBulkUpload && (
+        <button
+          onClick={onBulkUpload}
+          className="flex items-center gap-2 justify-self-end px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-all shrink-0"
+          title="Bulk upload addresses"
+        >
+          <Upload className="w-4 h-4" />
+          <span className="hidden sm:inline text-xs">Upload</span>
+        </button>
+      )}
     </motion.nav>
   );
 }

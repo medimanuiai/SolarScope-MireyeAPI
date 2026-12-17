@@ -18,6 +18,14 @@ export function useMapbox({ onLocationClick, onPinClick, pins = [] }: UseMapboxO
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
 
+  const controlsAddedRef = useRef(false);
+  const currentStyleRef = useRef<string | null>(null);
+
+  function isCoordinateInUS(lng: number, lat: number) {
+    // Same rough bounds used elsewhere for Mireye US coverage
+    return lat >= 18 && lat <= 72 && lng >= -180 && lng <= -65;
+  }
+
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -32,20 +40,27 @@ export function useMapbox({ onLocationClick, onPinClick, pins = [] }: UseMapboxO
       } catch (e) {}
     }
 
+    const initialIsUS = isCoordinateInUS(initialView.center[0], initialView.center[1]);
+    const initialStyle = initialIsUS ? 'mapbox://styles/mapbox/satellite-streets-v11' : 'mapbox://styles/mapbox/dark-v11';
+
     const map = new mapboxgl.Map({
       container: containerRef.current,
-      style: 'mapbox://styles/mapbox/dark-v11',
+      style: initialStyle,
       center: initialView.center,
       zoom: initialView.zoom,
       minZoom: 3,
       maxZoom: 18,
     });
+    currentStyleRef.current = initialStyle;
 
     mapRef.current = map;
 
     map.on('load', () => {
-      map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
-      map.addControl(new mapboxgl.ScaleControl(), 'bottom-left');
+      if (!controlsAddedRef.current) {
+        map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'bottom-right');
+        map.addControl(new mapboxgl.ScaleControl(), 'bottom-left');
+        controlsAddedRef.current = true;
+      }
 
       setIsLoaded(true);
     });
@@ -57,16 +72,32 @@ export function useMapbox({ onLocationClick, onPinClick, pins = [] }: UseMapboxO
         center: [center.lng, center.lat],
         zoom
       }));
+
+      // If the user has panned into/out of the U.S., switch base style accordingly.
+      const inUS = isCoordinateInUS(center.lng, center.lat);
+      const desiredStyle = inUS ? 'mapbox://styles/mapbox/satellite-streets-v11' : 'mapbox://styles/mapbox/dark-v11';
+      if (currentStyleRef.current !== desiredStyle) {
+        currentStyleRef.current = desiredStyle;
+        try {
+          map.setStyle(desiredStyle);
+        } catch (e) {
+          // If style switch fails for any reason, leave the existing style and continue
+          console.error('Failed to switch map style:', e);
+        }
+      }
     });
 
-    // Click handler for map (exclude marker clicks via flags)
+    // Click handler for map (exclude marker clicks via short-lived global flag)
     map.on('click', (e) => {
-      // Skip if a marker was clicked
-      if ((e.originalEvent as any).isMarkerClick) return;
-      
+      // If a marker click recently set the global flag, reset and ignore this map click
+      if ((window as any).__solarscope_marker_clicked) {
+        (window as any).__solarscope_marker_clicked = false;
+        return;
+      }
+
       const { lng, lat } = e.lngLat;
-      // Only trigger within rough US bounds
-      if (lat >= 24 && lat <= 50 && lng >= -125 && lng <= -66) {
+      // Use the same bounds as server-side validation (Mireye US coverage)
+      if (lat >= 18 && lat <= 72 && lng >= -180 && lng <= -65) {
         onLocationClick({ lat, lng });
       }
     });
@@ -133,7 +164,9 @@ export function useMapbox({ onLocationClick, onPinClick, pins = [] }: UseMapboxO
         // Add click handler to the marker element
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          (e as any).isMarkerClick = true;
+          // Set a short-lived global flag so the map click handler can detect marker clicks
+          (window as any).__solarscope_marker_clicked = true;
+          setTimeout(() => { (window as any).__solarscope_marker_clicked = false; }, 50);
           onPinClick?.(pin);
         });
 

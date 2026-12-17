@@ -21,6 +21,8 @@ export interface MireyeField {
   source_url?: string;
   confidence?: number;
   timestamp?: string;
+  notes?: string;
+  status?: string;
 }
 
 export interface MireyeAnalysisResponse {

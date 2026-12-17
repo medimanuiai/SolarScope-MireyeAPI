@@ -65,8 +65,8 @@ export default function CategoryCard({ category, index }: CategoryCardProps) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.1 + index * 0.05, duration: 0.35 }}
-      className="rounded-xl p-4 border border-white/8 space-y-3"
-      style={{ background: 'rgba(255,255,255,0.04)' }}
+      className="rounded-xl p-4 border border-gray-100 space-y-3"
+      style={{ background: 'transparent' }}
     >
       {/* Header */}
       <div className="flex items-center justify-between">
@@ -74,7 +74,7 @@ export default function CategoryCard({ category, index }: CategoryCardProps) {
           <span className={cn('p-1.5 rounded-lg', colors.bg, colors.text)}>
             {icon}
           </span>
-          <span className="text-sm font-semibold text-white">{category.label}</span>
+          <span className="text-sm font-semibold text-gray-900">{category.label}</span>
         </div>
         <span
           className={cn(
@@ -89,10 +89,10 @@ export default function CategoryCard({ category, index }: CategoryCardProps) {
       {/* Score bar */}
       <div className="space-y-1">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-white/40">Score</span>
+          <span className="text-xs text-gray-500">Score</span>
           <span className={cn('text-xs font-bold', colors.text)}>{category.score}/100</span>
         </div>
-        <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
           <motion.div
             initial={{ width: 0 }}
             animate={{ width: `${category.score}%` }}
@@ -106,12 +106,12 @@ export default function CategoryCard({ category, index }: CategoryCardProps) {
       </div>
 
       {/* Explanation */}
-      <p className="text-xs text-white/55 leading-relaxed">{category.explanation}</p>
+      <p className="text-xs text-gray-700 leading-relaxed">{category.explanation}</p>
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-1 border-t border-white/5">
-        <span className="text-[10px] text-white/30 truncate">{category.source}</span>
-        <span className="text-[10px] text-white/30 shrink-0 ml-2">
+      <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+        <span className="text-[10px] text-gray-500 truncate">{category.source}</span>
+        <span className="text-[10px] text-gray-500 shrink-0 ml-2">
           {category.confidence}% confidence
         </span>
       </div>

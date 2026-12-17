@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { mireyeFetch, MireyeAPIError } from '@/lib/mireye';
 import { calculateSolarScore, injectDemoFields } from '@/lib/scoring';
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 import type { AnalyzeRequest, AnalyzeResponse, MireyeAnalysisResponse } from '@/types';
 
 export async function POST(req: NextRequest): Promise<NextResponse<AnalyzeResponse>> {
@@ -55,10 +56,53 @@ export async function POST(req: NextRequest): Promise<NextResponse<AnalyzeRespon
   }
 
   try {
-    // Inject fallback demo fields only if Mireye returned no data
-    const withFallback = mireye.fields.length === 0 ? injectDemoFields(mireye, coords) : mireye;
-    const score = calculateSolarScore(withFallback, address);
-    return NextResponse.json({ score, raw: withFallback });
+    // Do NOT inject demo data here — Mireye is authoritative.
+    // Format Mireye response using OpenAI for display-only formatting (do not alter values).
+    let formattedReport: string | undefined = undefined;
+
+    if (OPENAI_API_KEY) {
+      try {
+        const systemPrompt = `You are a formatter that converts JSON Mireye API responses into a clear, human-readable report. DO NOT CHANGE, ADD, OR INVENT ANY DATA. Only reformat the provided values. If a field value is missing, mark it as N/A.`;
+        const userPrompt = `Mireye response:\n${JSON.stringify(mireye, null, 2)}\n\nProduce a concise report listing each field's label, value, unit, source, and confidence, then include location and preset. Output plain text.`;
+
+        const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${OPENAI_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ],
+            max_tokens: 800,
+            temperature: 0,
+          }),
+          signal: AbortSignal.timeout(20_000),
+        });
+
+        if (resp.ok) {
+          const j = await resp.json();
+          formattedReport = j.choices?.[0]?.message?.content ?? undefined;
+        } else {
+          console.warn('[analyze] OpenAI formatting failed', await resp.text().catch(() => ''));
+        }
+      } catch (e) {
+        console.warn('[analyze] OpenAI formatting error', (e as Error).message);
+      }
+    }
+
+    // If Mireye returned no fields, still return raw (with formattedReport if available) and no score
+    if (!mireye.fields || mireye.fields.length === 0) {
+      if (formattedReport) mireye.metadata = { ...(mireye.metadata ?? {}), formattedReport };
+      return NextResponse.json({ score: null!, raw: mireye });
+    }
+
+    const score = calculateSolarScore(mireye, address);
+    if (formattedReport) mireye.metadata = { ...(mireye.metadata ?? {}), formattedReport };
+    return NextResponse.json({ score, raw: mireye });
   } catch (err) {
     console.error('[analyze] Scoring error:', err);
     return NextResponse.json(

@@ -2,6 +2,8 @@
 
 import { useRef, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import {
   X, MapPin, Clock, Loader2, AlertCircle, ChevronRight,
   Pin, GitCompare, MessageSquare, CheckCircle2, AlertTriangle,
@@ -41,7 +43,7 @@ const LOADING_STEPS = [
 export default function ResultPanel({
   score, raw, isLoading, error, onClose, onPin, onUnpin, onUpdateNotes, onAskAI, onCompare, pinnedSites = [],
 }: ResultPanelProps) {
-  const isVisible = isLoading || !!score || !!error;
+  const isVisible = isLoading || !!score || !!error || !!raw;
   const scrollRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<Tab>('overview');
 
@@ -54,51 +56,43 @@ export default function ResultPanel({
     }
   }, [score]);
 
+  // If we receive raw Mireye data but no score, open the Data tab so the user can view provenance
+  useEffect(() => {
+    if (!score && raw) {
+      setActiveTab('data');
+      scrollRef.current?.scrollTo({ top: 0 });
+    }
+  }, [raw, score]);
+
   return (
     <AnimatePresence>
       {isVisible && (
-        <motion.div
-          initial={{ x: '100%', opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          exit={{ x: '100%', opacity: 0 }}
-          transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-          className="fixed right-0 top-0 bottom-0 z-[70] w-full sm:w-[420px] flex flex-col"
+        <div
+          className="result-panel w-full h-full flex flex-col bg-white overflow-hidden"
           onClick={(e) => e.stopPropagation()}
-          style={{
-            background: 'rgba(5, 5, 15, 0.9)',
-            backdropFilter: 'blur(28px)',
-            WebkitBackdropFilter: 'blur(28px)',
-            borderLeft: '1px solid rgba(255,255,255,0.08)',
-          }}
         >
-          {/* Close */}
-          <div className="absolute top-5 right-5 z-[9999]">
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onClose();
-              }}
-              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 flex items-center justify-center transition-all cursor-pointer group shadow-2xl active:scale-90"
-              aria-label="Close panel"
-            >
-              <X className="w-5 h-5 text-white pointer-events-none" />
-            </button>
-          </div>
+          {/* Close Button */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-2 right-2 z-50 p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 transition-colors"
+            aria-label="Close panel"
+          >
+            <X className="w-4 h-4" />
+          </button>
 
           {/* Loading */}
           {isLoading && !score && (
             <div className="flex-1 flex flex-col items-center justify-center gap-5 p-8">
               <div className="relative">
-                <div className="w-16 h-16 rounded-full border-2 border-white/10 flex items-center justify-center">
-                  <Loader2 className="w-7 h-7 text-amber-400 animate-spin" />
+                <div className="w-16 h-16 rounded-full border-2 border-gray-200 flex items-center justify-center">
+                  <Loader2 className="w-7 h-7 text-amber-500 animate-spin" />
                 </div>
-                <div className="absolute inset-0 rounded-full border-2 border-amber-400/20 animate-ping" />
+                <div className="absolute inset-0 rounded-full border-2 border-amber-200/60 animate-ping" />
               </div>
               <div className="text-center space-y-1">
-                <p className="text-sm font-bold text-white">Generating Site Intelligence Report</p>
-                <p className="text-xs text-white/40">Querying 15+ federal geospatial data sources...</p>
+                <p className="text-sm font-bold text-gray-900">Generating Site Intelligence Report</p>
+                <p className="text-xs text-gray-500">Querying 15+ federal geospatial data sources...</p>
               </div>
               <div className="w-full max-w-xs space-y-2">
                 {LOADING_STEPS.map((step, i) => (
@@ -107,9 +101,9 @@ export default function ResultPanel({
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: i * 0.5 }}
-                    className="flex items-center gap-2 text-xs text-white/40"
+                    className="flex items-center gap-2 text-xs text-gray-500"
                   >
-                    <ChevronRight className="w-3 h-3 text-amber-400/60 shrink-0" />
+                    <ChevronRight className="w-3 h-3 text-amber-400/70 shrink-0" />
                     {step}
                   </motion.div>
                 ))}
@@ -117,15 +111,42 @@ export default function ResultPanel({
             </div>
           )}
 
+          {/* When no score but raw exists, render full formatted report with markdown styling */}
+          {!score && !isLoading && raw && raw.metadata && typeof raw.metadata.formattedReport === 'string' && (
+            <div className="flex-1 overflow-y-auto px-6 py-6">
+              <div className="text-[14px] font-bold text-gray-900 mb-4">Mireye Report (Geospatial Analysis)</div>
+              <div className="prose max-w-none text-sm">
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  components={{
+                    h1: ({ children }) => <h1 className="text-[16px] font-bold text-gray-900 mb-4 mt-4">{children}</h1>,
+                    h2: ({ children }) => <h2 className="text-[14px] font-bold text-gray-900 mb-3 mt-4">{children}</h2>,
+                    h3: ({ children }) => <h3 className="text-[13px] font-bold text-gray-800 mb-2 mt-3">{children}</h3>,
+                    p: ({ children }) => <p className="text-[13px] text-gray-700 mb-3 leading-relaxed">{children}</p>,
+                    ul: ({ children }) => <ul className="list-disc list-inside text-[13px] text-gray-700 mb-3 space-y-1.5 ml-2">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal list-inside text-[13px] text-gray-700 mb-3 space-y-1.5 ml-2">{children}</ol>,
+                    li: ({ children }) => <li className="text-[13px] text-gray-700">{children}</li>,
+                    strong: ({ children }) => <strong className="font-bold text-gray-900">{children}</strong>,
+                    em: ({ children }) => <em className="italic text-gray-700">{children}</em>,
+                    code: ({ children }) => <code className="bg-gray-100 text-amber-600 px-2 py-1 rounded text-[12px] font-mono">{children}</code>,
+                    blockquote: ({ children }) => <blockquote className="border-l-3 border-amber-400/40 pl-4 text-gray-600 italic text-[12px] my-3">{children}</blockquote>,
+                  }}
+                >
+                  {raw.metadata.formattedReport}
+                </ReactMarkdown>
+              </div>
+            </div>
+          )}
+
           {/* Error */}
           {error && !isLoading && (
             <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8">
-              <div className="w-14 h-14 rounded-full bg-red-500/15 flex items-center justify-center">
-                <AlertCircle className="w-7 h-7 text-red-400" />
+              <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center">
+                <AlertCircle className="w-7 h-7 text-red-500" />
               </div>
               <div className="text-center space-y-1.5">
-                <p className="text-sm font-semibold text-white">Analysis Failed</p>
-                <p className="text-xs text-white/50 leading-relaxed max-w-xs">{error}</p>
+                <p className="text-sm font-semibold text-gray-900">Analysis Failed</p>
+                <p className="text-xs text-gray-500 leading-relaxed max-w-xs">{error}</p>
               </div>
             </div>
           )}
@@ -143,14 +164,14 @@ export default function ResultPanel({
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex-1 min-w-0 space-y-0.5">
-                    <p className="text-[10px] font-semibold text-amber-400/70 uppercase tracking-widest">
+                      <p className="text-[10px] font-semibold text-amber-400/80 uppercase tracking-widest">
                       Site Intelligence Report
                     </p>
-                    <h2 className="text-sm font-bold text-white leading-snug">
+                      <h2 className="text-sm font-bold text-gray-900 leading-snug">
                       {score.address.split(',')[0]}
                     </h2>
-                    <p className="text-[11px] text-white/35 truncate">{score.address.split(',').slice(1).join(',').trim()}</p>
-                    <div className="flex items-center gap-2 text-[10px] text-white/30 pt-0.5">
+                      <p className="text-[11px] text-gray-500 truncate">{score.address.split(',').slice(1).join(',').trim()}</p>
+                      <div className="flex items-center gap-2 text-[10px] text-gray-400 pt-0.5">
                       <Clock className="w-2.5 h-2.5" />
                       {new Date(score.analyzedAt).toLocaleString()}
                     </div>
@@ -160,8 +181,8 @@ export default function ResultPanel({
 
                 {/* Confidence bar */}
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="text-[10px] text-white/35">Data Confidence</span>
-                  <div className="flex-1 h-1 rounded-full bg-white/8 overflow-hidden">
+                  <span className="text-[10px] text-gray-500">Data Confidence</span>
+                  <div className="flex-1 h-1 rounded-full bg-gray-100 overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${score.confidence}%` }}
@@ -173,7 +194,7 @@ export default function ResultPanel({
                 </div>
 
                 {/* Tab bar */}
-                <div className="flex gap-0.5 rounded-lg p-0.5" style={{ background: 'rgba(255,255,255,0.05)' }}>
+                <div className="flex gap-0.5 rounded-lg p-0.5" style={{ background: 'rgba(15,23,42,0.02)' }}>
                   {(['overview', 'report', 'data'] as Tab[]).map(tab => (
                     <button
                       key={tab}
@@ -181,8 +202,8 @@ export default function ResultPanel({
                       className={cn(
                         'flex-1 py-1.5 text-[11px] font-medium rounded-md capitalize transition-all',
                         activeTab === tab
-                          ? 'bg-white/12 text-white'
-                          : 'text-white/40 hover:text-white/70'
+                          ? 'bg-gray-100 text-gray-900'
+                          : 'text-gray-500 hover:text-gray-700'
                       )}
                     >
                       {tab === 'overview' ? 'Overview' : tab === 'report' ? 'Site Report' : 'Data'}
@@ -205,7 +226,7 @@ export default function ResultPanel({
                   />
                 )}
                 {activeTab === 'report' && (
-                  <ReportTab score={score} />
+                  <ReportTab score={score} raw={raw} />
                 )}
                 {activeTab === 'data' && (
                   <DataTab score={score} raw={raw} />
@@ -213,7 +234,74 @@ export default function ResultPanel({
               </div>
             </>
           )}
-        </motion.div>
+
+          {/* If we have raw Mireye data but no score, show the full raw provenance and formatted report */}
+          {!score && raw && (
+            <div className="px-5 py-6 space-y-6">
+              <div className="flex items-center gap-2">
+                <Database className="w-4 h-4 text-amber-400" />
+                <span className="text-xs font-bold text-gray-900 uppercase tracking-wider">Mireye Raw Data Provenance</span>
+              </div>
+
+              {raw.fields && raw.fields.length > 0 ? (
+                <div className="rounded-xl border border-gray-100 bg-gray-50 divide-y divide-gray-100 overflow-hidden">
+                  {raw.fields.map((f, i) => (
+                    <div key={f.field} className="p-3 space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-gray-900">{f.label}</span>
+                        <span className="text-[11px] font-mono text-amber-400">{f.value === null || f.value === undefined ? 'N/A' : String(f.value)} {f.unit || ''}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-[10px] text-gray-500">
+                        <span className="flex items-center gap-1">Source: {f.source || 'Standard Federal'}</span>
+                        <span>Conf: {f.confidence ?? 'N/A'}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-400/60 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-semibold text-gray-900">Mireye Response Received</p>
+                      <p className="text-[10px] text-gray-500">No structured geospatial fields returned for this location. Check metadata below for details.</p>
+                    </div>
+                  </div>
+
+                  {raw.metadata && Object.keys(raw.metadata).length > 0 && (
+                    <div className="pt-2 border-t border-gray-100 space-y-1">
+                      {Object.entries(raw.metadata).map(([key, value]) => (
+                        <div key={key} className="flex justify-between text-[10px]">
+                          <span className="text-gray-500">{key}:</span>
+                          <span className="text-gray-700 font-mono">{String(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-gray-100">
+                    <div className="flex justify-between text-[10px]">
+                      <span className="text-gray-500">Location:</span>
+                      <span className="text-gray-700 font-mono">{raw.location.lat.toFixed(4)}, {raw.location.lng.toFixed(4)}</span>
+                    </div>
+                    {raw.preset && (
+                      <div className="flex justify-between text-[10px] mt-1">
+                        <span className="text-gray-500">Preset:</span>
+                        <span className="text-gray-700 font-mono">{raw.preset}</span>
+                      </div>
+                    )}
+                    {raw.metadata && typeof raw.metadata.formattedReport === 'string' && (
+                      <div className="pt-3">
+                        <div className="text-[11px] font-semibold text-gray-700 mb-2">Formatted Mireye Report</div>
+                        <pre className="whitespace-pre-wrap text-[12px] text-gray-700 bg-gray-50 p-3 rounded-md overflow-x-auto">{raw.metadata.formattedReport}</pre>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       )}
     </AnimatePresence>
   );
@@ -236,17 +324,17 @@ function OverviewTab({
   const composites = buildComposites(score);
 
   return (
-    <div className="space-y-0 divide-y divide-white/5">
+    <div className="space-y-0 divide-y divide-gray-100">
       <div className="px-5 py-4">
         <div className="flex items-center gap-1.5 mb-2">
           <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-          <span className="text-[10px] font-semibold text-white/50 uppercase tracking-wider">AI Executive Summary</span>
+          <span className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">AI Executive Summary</span>
         </div>
-        <p className="text-xs text-white/65 leading-relaxed">{score.summary}</p>
+        <p className="text-xs text-gray-700 leading-relaxed">{score.summary}</p>
       </div>
 
       <div className="px-5 py-4 space-y-3">
-        <p className="text-[10px] font-semibold text-white/40 uppercase tracking-wider">Intelligence Scores</p>
+        <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider">Intelligence Scores</p>
         {composites.map(comp => (
           <CompositeScoreBar key={comp.label} {...comp} />
         ))}
@@ -262,7 +350,7 @@ function OverviewTab({
 
       <div className="px-5 py-4 space-y-4">
         <div>
-          <p className="text-[10px] font-semibold text-white/40 uppercase tracking-wider mb-3">Actions</p>
+          <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wider mb-3">Actions</p>
           <div className="grid grid-cols-2 gap-2">
             <ActionButton
               icon={<Pin className="w-3.5 h-3.5" />}
@@ -296,8 +384,8 @@ function OverviewTab({
               exit={{ height: 0, opacity: 0 }}
               className="overflow-hidden"
             >
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
-                <div className="flex items-center gap-2 text-white/50">
+              <div className="p-3 rounded-xl bg-gray-50 border border-gray-100 space-y-2">
+                <div className="flex items-center gap-2 text-gray-500">
                   <FileText className="w-3.5 h-3.5" />
                   <span className="text-[10px] font-semibold uppercase tracking-wider">Site Notes</span>
                 </div>
@@ -305,7 +393,7 @@ function OverviewTab({
                   value={currentPinnedSite?.notes || ''}
                   onChange={(e) => onUpdateNotes?.(score.address, e.target.value)}
                   placeholder="Add investment thesis, constraints, or follow-up items..."
-                  className="w-full h-20 bg-transparent text-[11px] text-white/80 placeholder:text-white/20 outline-none resize-none"
+                  className="w-full h-20 bg-transparent text-[11px] text-gray-700 placeholder:text-gray-400 outline-none resize-none"
                 />
               </div>
             </motion.div>
@@ -314,7 +402,7 @@ function OverviewTab({
       </div>
 
       <div className="px-5 py-3">
-        <p className="text-[10px] text-white/20 text-center leading-relaxed">
+        <p className="text-[10px] text-gray-400 text-center leading-relaxed">
           Powered by Mireye Geospatial Intelligence · NREL · FEMA · USGS · NOAA · EIA
         </p>
       </div>
@@ -322,11 +410,39 @@ function OverviewTab({
   );
 }
 
-function ReportTab({ score }: { score: SolarScore }) {
+
+
+function ReportTab({ score, raw }: { score: SolarScore; raw?: MireyeAnalysisResponse }) {
   const getCat = (id: string) => score.categories.find(c => c.id === id);
 
   return (
-    <div className="space-y-0 divide-y divide-white/5">
+    <div className="space-y-0 divide-y divide-gray-100">
+      {raw && raw.metadata && typeof raw.metadata.formattedReport === 'string' && (
+        <div className="px-5 py-4">
+          <div className="text-[12px] font-bold text-gray-900 mb-3">Formatted Mireye Report</div>
+          <div className="prose max-w-none text-sm">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                h1: ({ children }) => <h1 className="text-[14px] font-bold text-gray-900 mb-3">{children}</h1>,
+                h2: ({ children }) => <h2 className="text-[13px] font-bold text-gray-900 mb-2 mt-3">{children}</h2>,
+                h3: ({ children }) => <h3 className="text-[12px] font-bold text-gray-800 mb-1 mt-2">{children}</h3>,
+                p: ({ children }) => <p className="text-[13px] text-gray-700 mb-2 leading-relaxed">{children}</p>,
+                ul: ({ children }) => <ul className="list-disc list-inside text-[13px] text-gray-700 mb-2 space-y-1 ml-2">{children}</ul>,
+                ol: ({ children }) => <ol className="list-decimal list-inside text-[13px] text-gray-700 mb-2 space-y-1 ml-2">{children}</ol>,
+                li: ({ children }) => <li className="text-[13px] text-gray-700">{children}</li>,
+                strong: ({ children }) => <strong className="font-bold text-gray-900">{children}</strong>,
+                em: ({ children }) => <em className="italic text-gray-700">{children}</em>,
+                code: ({ children }) => <code className="bg-gray-100 text-amber-600 px-1.5 py-0.5 rounded text-[12px] font-mono">{children}</code>,
+                blockquote: ({ children }) => <blockquote className="border-l-2 border-amber-400/40 pl-3 text-gray-600 italic text-[12px] my-2">{children}</blockquote>,
+              }}
+            >
+              {raw.metadata.formattedReport}
+            </ReactMarkdown>
+          </div>
+        </div>
+      )}
+
       <ReportSection
         icon={<Mountain className="w-4 h-4" />}
         title="Buildability Assessment"
@@ -367,7 +483,7 @@ function DataTab({ score, raw }: { score: SolarScore; raw?: MireyeAnalysisRespon
       <div className="space-y-4">
         <div className="flex items-center gap-2 mb-1">
           <Layers className="w-4 h-4 text-amber-400" />
-          <span className="text-xs font-bold text-white uppercase tracking-wider">
+          <span className="text-xs font-bold text-gray-900 uppercase tracking-wider">
             Site Analysis Layers
           </span>
         </div>
@@ -378,8 +494,8 @@ function DataTab({ score, raw }: { score: SolarScore; raw?: MireyeAnalysisRespon
         </div>
       </div>
 
-      {/* Raw Provenance Feed */}
-      {raw && raw.fields && raw.fields.length > 0 && (
+      {/* Raw Provenance Feed - show whenever raw exists (fields or metadata) */}
+      {raw && (
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-amber-400" />
@@ -387,33 +503,80 @@ function DataTab({ score, raw }: { score: SolarScore; raw?: MireyeAnalysisRespon
               Mireye Raw Data Provenance
             </span>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/20 divide-y divide-white/5 overflow-hidden">
-            {raw.fields.map((f, i) => (
-              <div key={f.field} className="p-3 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-white/90">{f.label}</span>
-                  <span className="text-[11px] font-mono text-amber-400">
-                    {typeof f.value === 'number' ? f.value.toFixed(2) : f.value} {f.unit}
-                  </span>
+
+          {raw.fields && raw.fields.length > 0 ? (
+            <div className="rounded-xl border border-white/10 bg-black/20 divide-y divide-white/5 overflow-hidden">
+              {raw.fields.map((f, i) => (
+                <div key={f.field} className="p-3 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-white/90">{f.label}</span>
+                    <span className="text-[11px] font-mono text-amber-400">
+                      {f.value === null || f.value === undefined ? 'N/A' : String(f.value)} {f.unit || ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] text-white/30">
+                    <span className="flex items-center gap-1">
+                      <ShieldCheck className="w-2.5 h-2.5" />
+                      Source: {f.source_url ? (
+                        <a href={f.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-500/80 hover:text-blue-400 underline">
+                          {f.source || 'Link'}
+                        </a>
+                      ) : (
+                        f.source || 'Standard Federal'
+                      )}
+                    </span>
+                    <span>Conf: {f.confidence === null || f.confidence === undefined ? 'N/A' : String(f.confidence)}</span>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-white/30">
-                  <span className="flex items-center gap-1">
-                    <ShieldCheck className="w-2.5 h-2.5" />
-                    Source: {f.source_url ? (
-                      <a href={f.source_url} target="_blank" rel="noopener noreferrer" className="text-blue-500/80 hover:text-blue-400 underline">
-                        {f.source || 'Link'}
-                      </a>
-                    ) : (
-                      f.source || 'Standard Federal'
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-2">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400/60 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="text-[11px] font-semibold text-white/70">Mireye Response Received</p>
+                  <p className="text-[10px] text-white/40">
+                    No structured geospatial fields returned for this location.
+                    {raw.metadata && Object.keys(raw.metadata).length > 0 && (
+                      <> Check metadata below for details.</>
                     )}
-                  </span>
-                  {f.confidence !== undefined && (
-                    <span>Conf: {(f.confidence * 100).toFixed(0)}%</span>
-                  )}
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
+
+              {raw.metadata && Object.keys(raw.metadata).length > 0 && (
+                <div className="pt-2 border-t border-white/5 space-y-1">
+                  {Object.entries(raw.metadata).map(([key, value]) => (
+                    <div key={key} className="flex justify-between text-[10px]">
+                      <span className="text-white/40">{key}:</span>
+                      <span className="text-white/60 font-mono">{String(value)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="pt-2 border-t border-white/5">
+                <div className="flex justify-between text-[10px]">
+                  <span className="text-white/40">Location:</span>
+                  <span className="text-white/60 font-mono">{raw.location.lat.toFixed(4)}, {raw.location.lng.toFixed(4)}</span>
+                </div>
+                {raw.preset && (
+                  <div className="flex justify-between text-[10px] mt-1">
+                    <span className="text-white/40">Preset:</span>
+                    <span className="text-white/60 font-mono">{raw.preset}</span>
+                  </div>
+                )}
+                {/* If OpenAI produced a formatted report, show it for user readability (plain text only) */}
+                {raw.metadata && typeof raw.metadata.formattedReport === 'string' && (
+                  <div className="pt-3">
+                    <div className="text-[11px] font-semibold text-white/80 mb-2">Formatted Mireye Report</div>
+                    <pre className="whitespace-pre-wrap text-[12px] text-white/60 bg-white/2 p-3 rounded-md overflow-x-auto">{raw.metadata.formattedReport}</pre>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

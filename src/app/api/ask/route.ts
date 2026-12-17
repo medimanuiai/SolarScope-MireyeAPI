@@ -20,6 +20,11 @@ export async function POST(req: NextRequest) {
 
       const mireyePromises = sites.map(async (s) => {
         try {
+          // If the client provided an exact Mireye raw payload for this site, use it directly.
+          if (s.mireye) {
+            return { ...s, mireye: s.mireye };
+          }
+
           const ans = await mireyeAsk({ lat: s.lat, lng: s.lng }, question);
           return { ...s, mireye: ans };
         } catch (err) {
@@ -62,7 +67,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields for single-site request' }, { status: 400 });
     }
 
-    const mireyeAnswer = await mireyeAsk({ lat, lng }, question);
+    // If client provided an exact Mireye raw object for this coordinate, use it.
+    let mireyeAnswer: any;
+    if (body.mireye) {
+      mireyeAnswer = body.mireye;
+    } else {
+      mireyeAnswer = await mireyeAsk({ lat, lng }, question);
+    }
 
     // Let OpenAI reformat single-site Mireye answer as well
     const systemSingle = `You are a concise formatting assistant. Use ONLY the Mireye output provided; do NOT invent facts. Produce a human-friendly summary of the Mireye findings.`;

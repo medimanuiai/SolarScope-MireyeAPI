@@ -33,10 +33,31 @@ export default function BulkUploadModal({ isOpen, onClose, onAddPins }: BulkUplo
       });
       return;
     }
+    // Accept raw coordinates lines (lat,lng) — extract and create pins locally
+    const lines = textInput.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const coordLines: Array<{lat:number,lng:number}> = [];
+    const nonCoordLines: string[] = [];
+    const coordRegex = /^(-?\d{1,2}\.\d+)[,\s]+(-?\d{1,3}\.\d+)$/;
+    for (const l of lines) {
+      const m = l.match(coordRegex);
+      if (m) coordLines.push({ lat: Number(m[1]), lng: Number(m[2]) });
+      else nonCoordLines.push(l);
+    }
 
     setIsLoading(true);
     setResult(null);
-
+    // If we have coordinate lines and no non-coordinate lines, short-circuit and add pins directly
+    if (coordLines.length > 0 && nonCoordLines.length === 0) {
+      const pins = coordLines.map((c, i) => ({
+        id: `bulk_${Date.now()}_${i}`,
+        address: `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`,
+        coordinates: { lat: c.lat, lng: c.lng },
+      }));
+      setIsLoading(false);
+      setResult({ success: true, pins, totalExtracted: pins.length, successfullyGeocoded: pins.length });
+      onAddPins(pins.map(p => ({ address: p.address, coordinates: p.coordinates })));
+      return;
+    }
     try {
       const response = await fetch('/api/bulk-upload', {
         method: 'POST',

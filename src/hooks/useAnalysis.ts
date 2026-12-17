@@ -6,7 +6,7 @@ import type { SolarScore, Coordinates, MireyeAnalysisResponse } from '@/types';
 type AnalysisState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'success'; score: SolarScore; raw?: MireyeAnalysisResponse }
+  | { status: 'success'; score: SolarScore | null; raw?: MireyeAnalysisResponse }
   | { status: 'error'; message: string };
 
 export function useAnalysis() {
@@ -76,7 +76,7 @@ export function useAnalysis() {
   const reset = useCallback(() => setState({ status: 'idle' }), []);
 
   // Allow external components to set a cached result (deterministic reopen)
-  const setSuccess = useCallback((score: SolarScore, raw?: MireyeAnalysisResponse) => {
+  const setSuccess = useCallback((score: SolarScore | null, raw?: MireyeAnalysisResponse) => {
     setState({ status: 'success', score, raw });
   }, []);
 

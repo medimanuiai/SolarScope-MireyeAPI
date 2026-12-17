@@ -16,11 +16,10 @@ export default function HeroCard({ onAnalyzeClick }: HeroCardProps) {
       className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-72 sm:w-80"
     >
       <div
-        className="rounded-2xl p-6 space-y-5 border border-white/10"
+        className="rounded-2xl p-6 space-y-5 border border-gray-200"
         style={{
-          background: 'rgba(0, 0, 0, 0.55)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
+          background: 'var(--panel-bg)',
+          boxShadow: '0 10px 30px rgba(2,6,23,0.06)'
         }}
       >
         {/* Badge */}
@@ -31,10 +30,10 @@ export default function HeroCard({ onAnalyzeClick }: HeroCardProps) {
 
         {/* Headline */}
         <div className="space-y-2">
-          <h1 className="text-2xl font-bold text-white leading-tight tracking-tight">
+          <h1 className="text-2xl font-bold text-gray-900 leading-tight tracking-tight">
             Is this property a good long-term site for solar development?
           </h1>
-          <p className="text-sm text-white/55 leading-relaxed">
+          <p className="text-sm text-gray-600 leading-relaxed">
             Used by solar developers, land investors, and commercial property owners to evaluate sites before committing capital. Our AI analyzes 12 geospatial intelligence layers.
           </p>
         </div>
@@ -53,8 +52,8 @@ export default function HeroCard({ onAnalyzeClick }: HeroCardProps) {
         <div className="grid grid-cols-3 gap-2 pt-1">
           {STATS.map((s) => (
             <div key={s.label} className="text-center">
-              <p className="text-base font-bold text-white">{s.value}</p>
-              <p className="text-[10px] text-white/40 mt-0.5">{s.label}</p>
+              <p className="text-base font-bold text-gray-900">{s.value}</p>
+              <p className="text-[10px] text-gray-500 mt-0.5">{s.label}</p>
             </div>
           ))}
         </div>

@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #05050f;
-  --foreground: #ffffff;
+  --background: #0b0f17;
+  --foreground: #f1f5f9;
+  --panel-bg: #111827;
+  --muted: #94a3b8;
+  --accent: #f59e0b;
+  --border: rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
 }
 
 html,
@@ -13,56 +18,81 @@ body {
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
 }
 
-/* Mapbox overrides — dark theme */
+/* Mapbox overrides — light theme controls */
 .mapboxgl-map {
   font-family: inherit !important;
 }
 
 .mapboxgl-ctrl-bottom-right {
-  bottom: 40px !important;
+  bottom: 20px !important;
 }
 
 .mapboxgl-ctrl-bottom-left {
-  bottom: 40px !important;
+  bottom: 20px !important;
 }
 
 .mapboxgl-ctrl button {
-  background-color: rgba(0, 0, 0, 0.7) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  backdrop-filter: blur(8px) !important;
+  background-color: rgba(17, 24, 39, 0.95) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--foreground) !important;
 }
 
 .mapboxgl-ctrl button .mapboxgl-ctrl-icon {
-  filter: invert(1) !important;
+  filter: none !important;
 }
 
 .mapboxgl-ctrl-scale {
-  background: rgba(0, 0, 0, 0.5) !important;
-  border: 1px solid rgba(255, 255, 255, 0.1) !important;
-  color: rgba(255, 255, 255, 0.6) !important;
-  backdrop-filter: blur(8px) !important;
+  background: rgba(17, 24, 39, 0.95) !important;
+  border: 1px solid var(--border) !important;
+  color: rgba(241,245,249,0.8) !important;
   font-size: 10px !important;
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar (dark theme) */
 ::-webkit-scrollbar {
-  width: 4px;
+  width: 8px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
-  border-radius: 2px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255,255,255,0.25);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: Inter, Arial, Helvetica, sans-serif;
 }
+
+/* Dark theme: remap light Tailwind utilities used by components */
+.bg-white { background-color: #111827; }
+.bg-gray-50 { background-color: rgba(255,255,255,0.03); }
+.bg-gray-100 { background-color: rgba(255,255,255,0.06); }
+.bg-red-50 { background-color: rgba(239,68,68,0.1); }
+.hover\:bg-gray-50:hover,
+.hover\:bg-gray-100:hover,
+.hover\:bg-gray-200:hover { background-color: rgba(255,255,255,0.1); }
+.hover\:bg-amber-50:hover { background-color: rgba(251,191,36,0.1); }
+.border-gray-100,
+.border-gray-200 { border-color: rgba(255,255,255,0.08); }
+.divide-gray-100 > :not(:last-child) { border-color: rgba(255,255,255,0.08); }
+.text-gray-900 { color: #f1f5f9; }
+.text-gray-800 { color: #e2e8f0; }
+.text-gray-700 { color: #cbd5e1; }
+.text-gray-600,
+.text-gray-500 { color: #94a3b8; }
+.text-gray-400 { color: #64748b; }
+.hover\:text-gray-900:hover,
+.hover\:text-gray-700:hover { color: #f1f5f9; }
+.placeholder-gray-400::placeholder,
+.placeholder\:text-gray-400::placeholder { color: #64748b; }
+.text-amber-600 { color: #fbbf24; }
+.text-amber-700 { color: #fcd34d; }

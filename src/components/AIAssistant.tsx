@@ -87,10 +87,24 @@ export default function AIAssistant({ score, sites, onClose }: AIAssistantProps)
       try {
         const bodyPayload: any = { question: text.trim() };
         if (sites && sites.length > 0) {
-          bodyPayload.sites = sites.map(s => ({ address: s.address, lat: s.coordinates.lat, lng: s.coordinates.lng }));
+          bodyPayload.sites = sites.map(s => ({
+            address: s.address,
+            lat: s.coordinates.lat,
+            lng: s.coordinates.lng,
+            // If we have a stored Mireye raw object for this pinned site, send it so the server
+            // uses the exact same raw data rather than re-fetching.
+            mireye: s.raw ?? s.mireye ?? undefined,
+            lastAnalyzedAt: s.lastAnalyzedAt ?? undefined,
+          }));
         } else if (score) {
           bodyPayload.lat = score.location.lat;
           bodyPayload.lng = score.location.lng;
+          // If the currently loaded score includes the original Mireye raw, send it to the server
+          // so the server formats exactly that data instead of re-fetching.
+          if ((score as any).raw) {
+            bodyPayload.mireye = (score as any).raw;
+            bodyPayload.lastAnalyzedAt = (score as any).lastAnalyzedAt ?? undefined;
+          }
         }
 
         const res = await fetch('/api/ask', {
